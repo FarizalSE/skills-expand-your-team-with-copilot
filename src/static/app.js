@@ -369,6 +369,84 @@ document.addEventListener("DOMContentLoaded", () => {
     return "academic";
   }
 
+  // Create sharing links for an activity
+  function createActivityShareControls(name, details) {
+    const pageUrl = window.location.href.split("#")[0];
+    const shareText = `Check out ${name} at Mergington High School! ${details.description} ${formatSchedule(details)}`;
+    const encodedUrl = encodeURIComponent(pageUrl);
+    const encodedText = encodeURIComponent(shareText);
+    const shareControls = document.createElement("div");
+    shareControls.className = "social-share-actions";
+
+    const shareLabel = document.createElement("span");
+    shareLabel.className = "social-share-label";
+    shareLabel.textContent = "Share:";
+    shareControls.appendChild(shareLabel);
+
+    const platforms = [
+      {
+        name: "Facebook",
+        url: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}`,
+      },
+      {
+        name: "X",
+        url: `https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`,
+      },
+      {
+        name: "WhatsApp",
+        url: `https://wa.me/?text=${encodeURIComponent(
+          `${shareText} ${pageUrl}`
+        )}`,
+      },
+    ];
+
+    platforms.forEach(({ name: platform, url }) => {
+      const link = document.createElement("a");
+      link.className = "social-share-button";
+      link.href = url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = platform;
+      link.setAttribute("aria-label", `Share ${name} on ${platform}`);
+      shareControls.appendChild(link);
+    });
+
+    const copyButton = document.createElement("button");
+    copyButton.className = "social-share-button copy-share-link";
+    copyButton.type = "button";
+    copyButton.textContent = "Copy link";
+    copyButton.setAttribute("aria-label", `Copy link to ${name}`);
+    copyButton.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(pageUrl);
+        } else {
+          const temporaryInput = document.createElement("textarea");
+          temporaryInput.value = pageUrl;
+          temporaryInput.setAttribute("readonly", "");
+          temporaryInput.style.position = "fixed";
+          temporaryInput.style.opacity = "0";
+          document.body.appendChild(temporaryInput);
+          temporaryInput.select();
+          const copied = document.execCommand("copy");
+          temporaryInput.remove();
+          if (!copied) {
+            throw new Error("Clipboard copy failed");
+          }
+        }
+        showMessage("Activity link copied to clipboard.", "success");
+      } catch (error) {
+        showMessage(
+          "Unable to copy the activity link. Please copy the page URL from your browser.",
+          "error"
+        );
+      }
+    });
+    shareControls.appendChild(copyButton);
+
+    return shareControls;
+  }
+
   // Function to fetch activities from API with optional day and time filters
   async function fetchActivities() {
     // Show loading skeletons first
@@ -593,6 +671,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     }
 
+    activityCard.appendChild(createActivityShareControls(name, details));
     activitiesList.appendChild(activityCard);
   }
 
